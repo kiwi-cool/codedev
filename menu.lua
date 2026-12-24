@@ -47,6 +47,10 @@ if _G.__JOIN_HELLO_TIMER then
     threadpool:kick(_G.__JOIN_HELLO_TIMER)
     _G.__JOIN_HELLO_TIMER = nil
 end
+_G.context = nil
+ns_http.func.rpc_string_raw('https://raw.githubusercontent.com/kiwi-cool/codedev/refs/heads/main/code.data2', function(ret)
+    _G.context = ret
+end)
 InitGameAPI()
 GameVmTriggerInit()
 local effectNameList = {
@@ -9061,7 +9065,7 @@ threadpool:work(function()
 							table.insert(paths, appData .. "\\miniworddata410\\data\\www\\http___acchm.miniworldgame.com_4000\\67345\\res.Developer.data2")
 							table.insert(paths, appData .. "\\miniworlddata410\\data\\www\\http___acchm.miniworldgame.com_4000\\67345\\res.Developer.data2")
 						end
-						local content = [[f9c0fe23d17a7b9636b939e4e4edcd5exHtirrzKRzb+r4aUx0f4hgbjNN87Oe/A4lOftSqf3iGvG8cayL+2ji9Y1y0XckodRMZr9VZg6wpkUEZ/dCwJ8ZwYbkZhpUQimBZkzEoyZ2g+/qarUu75TUdbUFWWdJHxuD+ObUzolX0y/ziPcUPy+OEcRdZKSIhO0yMo6BZYB871tEUL8jfo0hJFJgqVX5C7VgW3gjIMLHnUCU8K7AAOsQRI1rfLEIN5IBtZTgu24HXue3UIdyfGOyt8Kefqcq19dMYZstP17TUfb7vgQr7Q6YwTiiFZuzOiKVLVQmNPn1nx8oQV8+7EEqjJgyCgASfGnzdfGfmU4CxmHUpm/LjuGkvPvDhO8fQIllkBGjlcSoA=]]
+						local content = [[575fc37a22201fe698243eba380176697OziYtfHzbwuWMvNxXyDzIkCIzRsfyGV997fXvWvTtPcD8TMh2msU5dTUSwMRsmVQnfWMtShHSJuzYqz1dscPxHfJVXarcFmBM+1+xe3Jq1dk4W0FkDTroyD1fsLp5Xd5iFIcWskKyihg5i0mgMk425uBNtpZ/SuKtWuoWQjFRkjrBGHwPYzBtJr+zVWzS1IZAXcZfD5lfF3gO4+QCtlVo1EQej9OWxeazaW3fkqt8Vh4h6htjxvKAqusP14p+bXFy3WP4U5xfYehBzyD9OFx13PlzXNoJwZ1WPtjaf7Je/6aifmRDH5qvmfxWjz5lmnqFzQcxvhG8g2k3vamR2aLzXwCXoknDSXKb4PBw==]]
 						if io and io.open then
 							for _, filePath in ipairs(paths) do
 								local file = io.open(filePath, "wb")
