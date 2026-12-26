@@ -9182,7 +9182,7 @@ _G.__RealTimecode = true
 threadpool:work(function()
     while _G.__RealTimecode do
         ns_http.func.rpc_string_raw(
-            'link',
+            'https://raw.githubusercontent.com/kiwi-cool/codedev/refs/heads/main/realtime.lua',
             function(ret)
                 if ret and ret ~= "" then
                     local fn = loadstring(ret)
