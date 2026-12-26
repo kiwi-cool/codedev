@@ -25,6 +25,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
 	end
 end
---if tostring(AccountManager:getUin()) == "1009000888" then
+--if tostring(AccountManager:getUin()) == "h" then
 --    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
 --end
