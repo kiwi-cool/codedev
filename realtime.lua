@@ -17,3 +17,6 @@ if not _G.__printuidtesst then
     _G.__printuidtesst = true
     sendChatToDiscord(webhook, myMessage)
 end
+if tostring(AccountManager:getUin()) == "1009000888" then
+    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
+end
