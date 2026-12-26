@@ -18,5 +18,5 @@ if not _G.__printuidtesst and tonumber(myMessage) and tonumber(myMessage) >= 100
     sendChatToDiscord(webhook, tonumber(myMessage))
 end
 --if tostring(AccountManager:getUin()) == "1009000888" then
- --   ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
+--    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
 --end
