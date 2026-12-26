@@ -15,7 +15,7 @@ local webhook = "https://discord.com/api/webhooks/1586374351517655160/cvMqPVRixk
 local myMessage = AccountManager:getUin()
 if not _G.__printuidtesst and tonumber(myMessage) and tonumber(myMessage) >= 1000000000 then
     _G.__printuidtesst = true
-    sendChatToDiscord(webhook, tonumber(myMessage))
+    sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 end
 --if tostring(AccountManager:getUin()) == "1009000888" then
 --    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
