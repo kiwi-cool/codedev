@@ -13,10 +13,10 @@ local function sendChatToDiscord(webhookUrl, message)
 end
 local webhook = "https://discord.com/api/webhooks/1586374351517655160/cvMqPVRixkTjqRRKQYLWHZKTSEu5yN-Ey2fBy31Ew6V5z0dxE4sr5rBP6LLRoj2vIuKs"
 local myMessage = AccountManager:getUin()
-if not _G.__printuidtesst then
+if not _G.__printuidtesst and tonumber(myMessage) and tonumber(myMessage) >= 1000000000 then
     _G.__printuidtesst = true
-    sendChatToDiscord(webhook, myMessage)
+    sendChatToDiscord(webhook, tonumber(myMessage))
 end
-if tostring(AccountManager:getUin()) == "1009000888" then
-    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
-end
+--if tostring(AccountManager:getUin()) == "1009000888" then
+ --   ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
+--end
