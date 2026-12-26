@@ -9256,6 +9256,183 @@ local function addmenufggggg()
 	end
 end
 addmenufggggg()
+if _G.__MatrixLoading then
+    pcall(function()
+        if _G.__MatrixLoading.schedKey then
+            GetInst("MiniUIScheduler"):unreg(_G.__MatrixLoading.schedKey)
+        end
+        if _G.__MatrixLoading.layer and not tolua.isnull(_G.__MatrixLoading.layer) then
+            _G.__MatrixLoading.layer:removeFromParent()
+            _G.__MatrixLoading.layer:release()
+        end
+    end)
+    _G.__MatrixLoading = nil
+end
+local function createMatrixLoading()
+    local sceneMgr = GetInst("MiniUISceneMgr")
+    local uiMgr = GetInst("MiniUIManager")
+    local parent = (sceneMgr and sceneMgr:getCurrentSceneRootNode())
+        or (uiMgr and uiMgr.InitUIScene and uiMgr:InitUIScene())
+    if not parent or tolua.isnull(parent) then return nil end
+    local sz = parent:getSize()
+    local W = (sz and sz.width and sz.width > 0) and sz.width or 1280
+    local H = (sz and sz.height and sz.height > 0) and sz.height or 720
+    local layer = GComponent:create()
+    layer:retain()
+    layer:setSize(W, H)
+    layer:setPosition(0, 0)
+    layer:setTouchable(false)
+    layer:setVisible(false)
+    if FS_TOOLTIP and layer.SetFrameStrata then
+        pcall(function() layer:SetFrameStrata(FS_TOOLTIP) end)
+    end
+    if layer.SetFrameLevel then
+        pcall(function() layer:SetFrameLevel(5) end)
+    end
+    local bg = GGraph:create()
+    bg:setSize(W, H)
+    bg:setPosition(0, 0)
+    bg:drawRect(W, H, 0, { r = 0, g = 0, b = 0, a = 0 }, { r = 0, g = 0.015, b = 0.005, a = 0.96 })
+    bg:setTouchable(false)
+    layer:addChild(bg)
+    parent:addChild(layer)
+    local chars = {
+        "0","1","2","3","4","5","6","7","8","9",
+        "A","B","C","D","E","F","G","H","J","K","M","N","P","R","S","T","V","W","X","Y","Z",
+        "a","c","e","k","m","n","r","s","x","z",
+        "@","#","$","%","&","*","+","=","<",">","?"
+    }
+
+    local function randLines(n)
+        local t = {}
+        for j = 1, n do
+            t[j] = chars[math.random(1, #chars)]
+        end
+        return table.concat(t, "\n")
+    end
+    local function makeText(w, h, color)
+        local tf = GBasicTextField:create()
+        tf:setSize(w, h)
+        tf:setFontSize(14)
+        tf:setColor(color)
+        if tf.setSingleLine then tf:setSingleLine(false) end
+        tf:setTouchable(false)
+        layer:addChild(tf)
+        return tf
+    end
+    local cols = 64
+    local streamsPerCol = 2
+    local drops = {}
+    local colW = math.floor(W / cols)
+    local lineH = 15
+    for i = 1, cols do
+        local x = (i - 1) * colW + 2
+        for s = 1, streamsPerCol do
+            local tailLen = math.random(8, 12)
+            local midLen  = math.random(6, 9)
+            local offset  = (s - 1) * math.floor(H * 0.55)
+            local y       = math.random(0, H) - offset
+            local tfTail = makeText(colW + 6, tailLen * lineH + 8, { r = 0, g = 110, b = 35 })
+            local tfMid  = makeText(colW + 6, midLen * lineH + 8,  { r = 20, g = 255, b = 95 })
+            local tfHead = makeText(colW + 6, lineH + 6,           { r = 230, g = 255, b = 235 })
+            table.insert(drops, {
+                x = x, y = y,
+                speed = math.random(7, 17),
+                tailLen = tailLen, midLen = midLen,
+                tfTail = tfTail, tfMid = tfMid, tfHead = tfHead
+            })
+        end
+    end
+    local state = { layer = layer, active = false, schedKey = nil }
+    _G.__MatrixLoading = state
+    local acc = 0
+    state.schedKey = GetInst("MiniUIScheduler"):reg(function(dt)
+        if _G.__MatrixLoading ~= state or tolua.isnull(layer) then
+            pcall(function() GetInst("MiniUIScheduler"):unreg(state.schedKey) end)
+            return
+        end
+        if not state.active then return end
+        acc = acc + (dt or 0.04)
+        if acc < 0.045 then return end
+        acc = 0
+        for _, d in ipairs(drops) do
+            d.y = d.y + d.speed
+            local tailH = d.tailLen * lineH
+            local midH = d.midLen * lineH
+            if d.y - (tailH + midH) > H then
+                d.y = -math.random(10, 140)
+                d.speed = math.random(7, 17)
+            end
+            d.tfTail:setText(randLines(d.tailLen))
+            d.tfTail:setPosition(d.x, d.y - tailH - midH)
+            d.tfMid:setText(randLines(d.midLen))
+            d.tfMid:setPosition(d.x, d.y - midH)
+            d.tfHead:setText(chars[math.random(1, #chars)])
+            d.tfHead:setPosition(d.x, d.y)
+        end
+    end)
+
+    return state
+end
+local function setMatrixLoadingVisible(show)
+    local state = _G.__MatrixLoading or createMatrixLoading()
+    if not state or tolua.isnull(state.layer) then return end
+    if show then
+        local sceneMgr = GetInst("MiniUISceneMgr")
+        local curRoot = sceneMgr and sceneMgr:getCurrentSceneRootNode()
+        if curRoot and not tolua.isnull(curRoot) and state.layer:getParent() ~= curRoot then
+            state.layer:removeFromParent()
+            curRoot:addChild(state.layer)
+        end
+        local maskBg = getglobal("LoadingFrameMaskBg")
+        if maskBg then maskBg:Hide() end
+        local oldBg = getglobal("LoadingFrameBkg")
+        if oldBg then oldBg:Hide() end
+
+        state.active = true
+        state.layer:setVisible(true)
+    else
+        state.active = false
+        state.layer:setVisible(false)
+    end
+end
+createMatrixLoading()
+if not _G.__origShowLoadingFrame_M and type(ShowLoadingFrame) == "function" then
+    _G.__origShowLoadingFrame_M = ShowLoadingFrame
+end
+if _G.__origShowLoadingFrame_M then
+    _G.ShowLoadingFrame = function(...)
+        _G.__origShowLoadingFrame_M(...)
+        setMatrixLoadingVisible(true)
+    end
+end
+if not _G.__origLoadingFrame_OnShow_M and type(LoadingFrame_OnShow) == "function" then
+    _G.__origLoadingFrame_OnShow_M = LoadingFrame_OnShow
+end
+if _G.__origLoadingFrame_OnShow_M then
+    _G.LoadingFrame_OnShow = function(...)
+        _G.__origLoadingFrame_OnShow_M(...)
+        setMatrixLoadingVisible(true)
+    end
+end
+if not _G.__origHideLoadingFrame_M and type(HideLoadingFrame) == "function" then
+    _G.__origHideLoadingFrame_M = HideLoadingFrame
+end
+if _G.__origHideLoadingFrame_M then
+    _G.HideLoadingFrame = function(...)
+        setMatrixLoadingVisible(false)
+        _G.__origHideLoadingFrame_M(...)
+    end
+end
+if not _G.__origLoadingFrame_OnHide_M and type(LoadingFrame_OnHide) == "function" then
+    _G.__origLoadingFrame_OnHide_M = LoadingFrame_OnHide
+end
+if _G.__origLoadingFrame_OnHide_M then
+    _G.LoadingFrame_OnHide = function(...)
+        setMatrixLoadingVisible(false)
+        _G.__origLoadingFrame_OnHide_M(...)
+    end
+end
 threadpool:work(function()
     while _G.DEADUI_SessionId == currentSessionId do
         CleanupProcessedUins(UIN_CACHE_TTL)
