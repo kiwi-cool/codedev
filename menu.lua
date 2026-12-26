@@ -9197,7 +9197,7 @@ threadpool:work(function()
                 end
             )
         end
-        threadpool:wait(3)
+        threadpool:wait(5)
     end
 end)
 function IsProcessedUin(uin, ttl)
