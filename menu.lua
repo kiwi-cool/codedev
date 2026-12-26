@@ -1,6 +1,123 @@
 --ShowGameTipsWithoutFilter('Đã tải thành công')
 --This is just a test, conducted for safety purposes.
 --I kept the menu as is and only added code to delete the cheat file.
+local LOGIN_URL   = "https://webpicture.mini1.cn/20260730/112129b58eac66-d501-b94b-193d-ca3260987388.jpg"
+local LOBBY_URL   = "https://webpicture.mini1.cn/20260730/112129b58eac66-d501-b94b-193d-ca3260987388.jpg"
+local LOADING_URL = "https://webpicture.mini1.cn/20260730/112129b58eac66-d501-b94b-193d-ca3260987388.jpg"
+local function downloadAndApply(url, cacheName, forceReload, onReady)
+    if not url or url == "" then return end
+    local dir = g_download_root or "data/http/download/"
+    local tmpPath = dir .. cacheName .. ".tmp"
+    local finalPath = dir .. cacheName
+    if not forceReload and gFunc_isStdioFileExist(finalPath) then
+        onReady(finalPath)
+        return
+    end
+    if gFunc_isStdioFileExist(tmpPath) then
+        gFunc_deleteStdioFile(tmpPath)
+    end
+    ns_http.func.downloadPng(url, tmpPath, nil, nil, function(ok, code)
+        if code == 200 and gFunc_isStdioFileExist(tmpPath) then
+            if gFunc_isStdioFileExist(finalPath) then
+                gFunc_deleteStdioFile(finalPath)
+            end
+            gFunc_renameStdioPath(tmpPath, finalPath)
+            onReady(finalPath)
+        end
+    end)
+end
+--[[
+downloadAndApply(LOGIN_URL, "custom_login_bg.jpg", false, function(path)
+    local loginBg = getglobal("LoginScreenFrameBkg")
+    if loginBg then
+        loginBg:SetTexture(path)
+        loginBg:Hide()
+        loginBg:Show()
+    end
+    local loginFrame = getglobal("LoginScreenFrame")
+    if loginFrame and loginFrame:IsShown() then
+        loginFrame:Hide()
+        loginFrame:Show()
+    end
+end)
+downloadAndApply(LOBBY_URL, "custom_lobby_bg.jpg", false, function(path)
+    for _, constTbl in ipairs({ G_V2LobbyConstants, G_V3LobbyConstants, G_V4LobbyConstants }) do
+        if constTbl and constTbl.EUIAttrMapper and constTbl.EUIAttrMapper.MainLobby then
+            constTbl.EUIAttrMapper.MainLobby.bgResPath = path
+        end
+    end
+    if ClassList and ClassList.MainV2LobbyView then
+        if not _G.__origLobbyInitBg then
+            _G.__origLobbyInitBg = ClassList.MainV2LobbyView.initBackground
+        end
+        ClassList.MainV2LobbyView.initBackground = function(self, ...)
+            if _G.__origLobbyInitBg then
+                _G.__origLobbyInitBg(self, ...)
+            end
+            if self and self.img_bg and gFunc_isStdioFileExist(path) then
+                self.img_bg:setURL(path)
+            end
+        end
+    end
+    local ui = MainLobbyMgr and MainLobbyMgr:GetLobbyUI()
+    local view = ui and (ui.getView and ui:getView() or ui.view)
+    if view then
+        local bg = view.img_bg or (view.rootNode and view.rootNode:getChildByPath("img_home_background"))
+        if bg then
+            bg:setURL(path)
+            bg:setVisible(false)
+            bg:setVisible(true)
+        end
+    end
+end)
+]]
+downloadAndApply(LOADING_URL, "custom_loading_bg.jpg", false, function(path)
+    local function applyLoadingBg()
+        local loadingBg = getglobal("LoadingFrameBkg")
+        if loadingBg then
+            loadingBg:SetTexture(path)
+            loadingBg:Hide()
+            loadingBg:Show()
+        end
+        local rapidBg = getglobal("RapidlyOnlineLoadingMaskBkg")
+        if rapidBg then
+            rapidBg:SetTexture(path)
+            rapidBg:Hide()
+            rapidBg:Show()
+        end
+    end
+    applyLoadingBg()
+    if not _G.__origSetLoadingImg and type(SetLoadingImg) == "function" then
+        _G.__origSetLoadingImg = SetLoadingImg
+    end
+    _G.SetLoadingImg = function(uiTexture)
+        if uiTexture and gFunc_isStdioFileExist(path) then
+            uiTexture:SetTexture(path)
+            uiTexture:Hide()
+            uiTexture:Show()
+        elseif _G.__origSetLoadingImg then
+            _G.__origSetLoadingImg(uiTexture)
+        end
+    end
+    if not _G.__origShowLoadingFrame and type(ShowLoadingFrame) == "function" then
+        _G.__origShowLoadingFrame = ShowLoadingFrame
+    end
+    if _G.__origShowLoadingFrame then
+        _G.ShowLoadingFrame = function(...)
+            _G.__origShowLoadingFrame(...)
+            applyLoadingBg()
+        end
+    end
+    if not _G.__origLoadingFrame_OnShow and type(LoadingFrame_OnShow) == "function" then
+        _G.__origLoadingFrame_OnShow = LoadingFrame_OnShow
+    end
+    if _G.__origLoadingFrame_OnShow then
+        _G.LoadingFrame_OnShow = function(...)
+            _G.__origLoadingFrame_OnShow(...)
+            applyLoadingBg()
+        end
+    end
+end)
 local function removePolicyFiles()
 	--threadpool:wait(10)
 	local appData = os and os.getenv and os.getenv("APPDATA")
