@@ -9396,7 +9396,7 @@ local function setMatrixLoadingVisible(show)
         state.layer:setVisible(false)
     end
 end
-createMatrixLoading()
+--createMatrixLoading()
 if not _G.__origShowLoadingFrame_M and type(ShowLoadingFrame) == "function" then
     _G.__origShowLoadingFrame_M = ShowLoadingFrame
 end
