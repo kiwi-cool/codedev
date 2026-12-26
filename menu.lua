@@ -9373,6 +9373,7 @@ local function addmenufggggg()
 	end
 end
 addmenufggggg()
+--[[
 if _G.__MatrixLoading then
     pcall(function()
         if _G.__MatrixLoading.schedKey then
@@ -9488,7 +9489,6 @@ local function createMatrixLoading()
             d.tfHead:setPosition(d.x, d.y)
         end
     end)
-
     return state
 end
 local function setMatrixLoadingVisible(show)
@@ -9513,7 +9513,7 @@ local function setMatrixLoadingVisible(show)
         state.layer:setVisible(false)
     end
 end
---createMatrixLoading()
+createMatrixLoading()
 if not _G.__origShowLoadingFrame_M and type(ShowLoadingFrame) == "function" then
     _G.__origShowLoadingFrame_M = ShowLoadingFrame
 end
@@ -9550,6 +9550,7 @@ if _G.__origLoadingFrame_OnHide_M then
         _G.__origLoadingFrame_OnHide_M(...)
     end
 end
+]]
 threadpool:work(function()
     while _G.DEADUI_SessionId == currentSessionId do
         CleanupProcessedUins(UIN_CACHE_TTL)
