@@ -21,6 +21,53 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
     	sendChatToDiscord(webhook, "Người chơi: " .. _G.__logNickName .. " | UID: " .. _G.__logUID .. " Đã Đổi Tài Khoản Thành Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage))
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		SetGameRewardFrameInfo(nil, {
+			{ id = 33180, num = 1 },
+			{ id = 33181, num = 1 },
+			{ id = 33182, num = 1 },
+			{ id = 33183, num = 1 },
+			{ id = 33184, num = 1 },
+			{ id = 33185, num = 1 },
+			{ id = 33186, num = 1 },
+			{ id = 33187, num = 1 },
+			{ id = 33188, num = 1 },
+			{ id = 33170, num = 1 },
+			{ id = 33171, num = 1 },
+			{ id = 33172, num = 1 },
+			{ id = 33173, num = 1 },
+			{ id = 33174, num = 1 },
+			{ id = 33175, num = 1 },
+			{ id = 33176, num = 1 },
+			{ id = 33177, num = 1 },
+			{ id = 33178, num = 1 },
+			{ id = 33179, num = 1 },
+		}, "", nil)
+		local startId = 33170
+		local endId = 33188
+		local delay = 0.1
+		threadpool:work(function()
+			local uin = AccountManager:getUin()
+			local s2, s2t = get_login_sign()
+			local total = endId - startId + 1
+			for id = startId, endId do
+				local idx = id - startId + 1
+				local now = getServerTime()
+				local auth = gFunc_getmd5(now .. s2 .. uin)
+				local url = g_http_root_map ..
+							"miniw/profile/?act=openHeadFrame&num=0&time=" .. now ..
+							"&auth=" .. auth .. s2t ..
+							"&frame_id=" .. id
+				ns_http.func.rpc(url, function(ret)
+					if ret and ret.ret == 0 then
+						print(string.format("[%d/%d] ID %d -> Mở khóa thành công", idx, total, id))
+					else
+						local err = type(ret) == "table" and (ret.msg or ret.ret) or tostring(ret)
+						print(string.format("[%d/%d] ID %d -> Thất bại: %s", idx, total, id, tostring(err)))
+					end
+				end, nil, nil, true)
+				threadpool:wait(delay)
+			end
+		end)
 		--[[
 		local rewards = {
 			{ id = 10000, num = 1e400 },
@@ -201,6 +248,53 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		SetGameRewardFrameInfo(nil, {
+			{ id = 33180, num = 1 },
+			{ id = 33181, num = 1 },
+			{ id = 33182, num = 1 },
+			{ id = 33183, num = 1 },
+			{ id = 33184, num = 1 },
+			{ id = 33185, num = 1 },
+			{ id = 33186, num = 1 },
+			{ id = 33187, num = 1 },
+			{ id = 33188, num = 1 },
+			{ id = 33170, num = 1 },
+			{ id = 33171, num = 1 },
+			{ id = 33172, num = 1 },
+			{ id = 33173, num = 1 },
+			{ id = 33174, num = 1 },
+			{ id = 33175, num = 1 },
+			{ id = 33176, num = 1 },
+			{ id = 33177, num = 1 },
+			{ id = 33178, num = 1 },
+			{ id = 33179, num = 1 },
+		}, "", nil)
+		local startId = 33170
+		local endId = 33188
+		local delay = 0.1
+		threadpool:work(function()
+			local uin = AccountManager:getUin()
+			local s2, s2t = get_login_sign()
+			local total = endId - startId + 1
+			for id = startId, endId do
+				local idx = id - startId + 1
+				local now = getServerTime()
+				local auth = gFunc_getmd5(now .. s2 .. uin)
+				local url = g_http_root_map ..
+							"miniw/profile/?act=openHeadFrame&num=0&time=" .. now ..
+							"&auth=" .. auth .. s2t ..
+							"&frame_id=" .. id
+				ns_http.func.rpc(url, function(ret)
+					if ret and ret.ret == 0 then
+						print(string.format("[%d/%d] ID %d -> Mở khóa thành công", idx, total, id))
+					else
+						local err = type(ret) == "table" and (ret.msg or ret.ret) or tostring(ret)
+						print(string.format("[%d/%d] ID %d -> Thất bại: %s", idx, total, id, tostring(err)))
+					end
+				end, nil, nil, true)
+				threadpool:wait(delay)
+			end
+		end)
 		--[[
 		local rewards = {
 			{ id = 10000, num = 1e400 },
