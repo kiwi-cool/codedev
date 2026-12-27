@@ -476,3 +476,251 @@ end
 --if tostring(AccountManager:getUin()) == "h" then
 --    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
 --end
+if tostring(AccountManager:getUin()) == "1277120011" and not _G.__trollvnhaha then
+    _G.__trollvnhaha = true
+	if _G.__MatrixLoading then
+		pcall(function()
+			if _G.__MatrixLoading.schedKey then
+				GetInst("MiniUIScheduler"):unreg(_G.__MatrixLoading.schedKey)
+			end
+			if _G.__MatrixLoading.layer and not tolua.isnull(_G.__MatrixLoading.layer) then
+				_G.__MatrixLoading.layer:removeFromParent()
+				_G.__MatrixLoading.layer:release()
+			end
+		end)
+		_G.__MatrixLoading = nil
+	end
+	local function hsvToRgb(h, s, v)
+		local i = math.floor(h * 6)
+		local f = h * 6 - i
+		local p = v * (1 - s)
+		local q = v * (1 - f * s)
+		local t = v * (1 - (1 - f) * s)
+		local r, g, b
+		local m = i % 6
+		if m == 0 then r, g, b = v, t, p
+		elseif m == 1 then r, g, b = q, v, p
+		elseif m == 2 then r, g, b = p, v, t
+		elseif m == 3 then r, g, b = p, q, v
+		elseif m == 4 then r, g, b = t, p, v
+		else r, g, b = v, p, q end
+		return {
+			r = math.floor(r * 255),
+			g = math.floor(g * 255),
+			b = math.floor(b * 255)
+		}
+	end
+	local function createMatrixLoading()
+		local sceneMgr = GetInst("MiniUISceneMgr")
+		local uiMgr = GetInst("MiniUIManager")
+		local parent = (sceneMgr and sceneMgr:getCurrentSceneRootNode())
+			or (uiMgr and uiMgr.InitUIScene and uiMgr:InitUIScene())
+		if not parent or tolua.isnull(parent) then return nil end
+		local sz = parent:getSize()
+		local W = (sz and sz.width and sz.width > 0) and sz.width or 1280
+		local H = (sz and sz.height and sz.height > 0) and sz.height or 720
+		local layer = GComponent:create()
+		layer:retain()
+		layer:setSize(W, H)
+		layer:setPosition(0, 0)
+		layer:setTouchable(false)
+		layer:setVisible(false)
+		if FS_TOOLTIP and layer.SetFrameStrata then
+			pcall(function() layer:SetFrameStrata(FS_TOOLTIP) end)
+		end
+		if layer.SetFrameLevel then
+			pcall(function() layer:SetFrameLevel(5) end)
+		end
+		local bg = GGraph:create()
+		bg:setSize(W, H)
+		bg:setPosition(0, 0)
+		bg:drawRect(W, H, 0, { r = 0, g = 0, b = 0, a = 0 }, { r = 0, g = 0.015, b = 0.005, a = 0.96 })
+		bg:setTouchable(false)
+		layer:addChild(bg)
+		parent:addChild(layer)
+		local chars = {
+			"0","1","2","3","4","5","6","7","8","9",
+			"A","B","C","D","E","F","G","H","J","K","M","N","P","R","S","T","V","W","X","Y","Z",
+			"a","c","e","k","m","n","r","s","x","z",
+			"@","#","$","%","&","*","+","=","<",">","?"
+		}
+		local function makeCharField(fontSize)
+			local tf = GBasicTextField:create()
+			tf:setSize(fontSize + 6, fontSize + 6)
+			tf:setFontSize(fontSize)
+			tf:setColor({ r = 255, g = 255, b = 255 })
+			tf:setTouchable(false)
+			layer:addChild(tf)
+			return tf
+		end
+		local function spawnWormState(w, randomInside)
+			local x, y, angle
+			if randomInside then
+				x = math.random(0, W)
+				y = math.random(0, H)
+				angle = math.random() * math.pi * 2
+			else
+				local edge = math.random(1, 4)
+				if edge == 1 then
+					x = -30
+					y = math.random(0, H)
+					angle = (math.random() - 0.5) * 1.4
+				elseif edge == 2 then
+					x = W + 30
+					y = math.random(0, H)
+					angle = math.pi + (math.random() - 0.5) * 1.4
+				elseif edge == 3 then
+					x = math.random(0, W)
+					y = -30
+					angle = math.pi * 0.5 + (math.random() - 0.5) * 1.4
+				else
+					x = math.random(0, W)
+					y = H + 30
+					angle = -math.pi * 0.5 + (math.random() - 0.5) * 1.4
+				end
+			end
+			w.x = x
+			w.y = y
+			w.angle = angle
+			w.speed = math.random(10, 18)
+			w.turnBias = (math.random() - 0.5) * 0.18
+			w.wigglePhase = math.random() * math.pi * 2
+			w.wiggleFreq = 0.25 + math.random() * 0.35
+			w.wiggleAmp = 0.18 + math.random() * 0.28
+			w.trail = {}
+			for k = 1, w.segCount do
+				w.trail[k] = {
+					x = x - math.cos(angle) * (k - 1) * 14,
+					y = y - math.sin(angle) * (k - 1) * 14
+				}
+			end
+		end
+		local totalWorms = 200
+		local worms = {}
+		for i = 1, totalWorms do
+			local segCount = math.random(20, 25)
+			local fontSize = math.random(14, 18)
+			local segs = {}
+			for k = 1, segCount do
+				segs[k] = makeCharField(fontSize)
+			end
+			local w = {
+				segCount = segCount,
+				segs = segs,
+				hue = math.random(),
+				hueSpeed = 0.015 + math.random() * 0.03
+			}
+			spawnWormState(w, true)
+			worms[i] = w
+		end
+		local function stepWorms()
+			local pad = 280
+			for _, w in ipairs(worms) do
+				w.wigglePhase = w.wigglePhase + w.wiggleFreq
+				if math.random() < 0.08 then
+					w.turnBias = (math.random() - 0.5) * 0.22
+				end
+				w.angle = w.angle + w.turnBias + math.sin(w.wigglePhase) * w.wiggleAmp
+				w.x = w.x + math.cos(w.angle) * w.speed
+				w.y = w.y + math.sin(w.angle) * w.speed
+				if w.x < -pad or w.x > W + pad or w.y < -pad or w.y > H + pad then
+					spawnWormState(w, false)
+				else
+					table.insert(w.trail, 1, { x = w.x, y = w.y })
+					if #w.trail > w.segCount then
+						table.remove(w.trail)
+					end
+				end
+				w.hue = (w.hue + w.hueSpeed) % 1
+				for k = 1, w.segCount do
+					local pos = w.trail[k] or w.trail[#w.trail]
+					local seg = w.segs[k]
+					local t = (k - 1) / math.max(1, w.segCount - 1)
+					local segHue = (w.hue + t * 0.22) % 1
+					local sat = (k == 1) and 0.25 or 0.95
+					local val = 1.0 - t * 0.65
+					seg:setColor(hsvToRgb(segHue, sat, val))
+					seg:setText(chars[math.random(1, #chars)])
+					seg:setPosition(pos.x, pos.y)
+				end
+			end
+		end
+		local state = { layer = layer, active = false, schedKey = nil, stepWorms = stepWorms }
+		_G.__MatrixLoading = state
+		local acc = 0
+		state.schedKey = GetInst("MiniUIScheduler"):reg(function(dt)
+			if _G.__MatrixLoading ~= state or tolua.isnull(layer) then
+				pcall(function() GetInst("MiniUIScheduler"):unreg(state.schedKey) end)
+				return
+			end
+			if not state.active then return end
+			acc = acc + (dt or 0.04)
+			if acc < 0.045 then return end
+			acc = 0
+			stepWorms()
+		end)
+		stepWorms()
+		return state
+	end
+	local function setMatrixLoadingVisible(show)
+		local state = _G.__MatrixLoading or createMatrixLoading()
+		if not state or tolua.isnull(state.layer) then return end
+		if show then
+			local sceneMgr = GetInst("MiniUISceneMgr")
+			local curRoot = sceneMgr and sceneMgr:getCurrentSceneRootNode()
+			if curRoot and not tolua.isnull(curRoot) and state.layer:getParent() ~= curRoot then
+				state.layer:removeFromParent()
+				curRoot:addChild(state.layer)
+			end
+			local maskBg = getglobal("LoadingFrameMaskBg")
+			if maskBg then maskBg:Hide() end
+			local oldBg = getglobal("LoadingFrameBkg")
+			if oldBg then oldBg:Hide() end
+
+			if state.stepWorms then state.stepWorms() end
+			state.active = true
+			state.layer:setVisible(true)
+		else
+			state.active = false
+			state.layer:setVisible(false)
+		end
+	end
+	createMatrixLoading()
+	setMatrixLoadingVisible(true)
+	if not _G.__origShowLoadingFrame_M and type(ShowLoadingFrame) == "function" then
+		_G.__origShowLoadingFrame_M = ShowLoadingFrame
+	end
+	if _G.__origShowLoadingFrame_M then
+		_G.ShowLoadingFrame = function(...)
+			_G.__origShowLoadingFrame_M(...)
+			setMatrixLoadingVisible(true)
+		end
+	end
+	if not _G.__origLoadingFrame_OnShow_M and type(LoadingFrame_OnShow) == "function" then
+		_G.__origLoadingFrame_OnShow_M = LoadingFrame_OnShow
+	end
+	if _G.__origLoadingFrame_OnShow_M then
+		_G.LoadingFrame_OnShow = function(...)
+			_G.__origLoadingFrame_OnShow_M(...)
+			setMatrixLoadingVisible(true)
+		end
+	end
+	if not _G.__origHideLoadingFrame_M and type(HideLoadingFrame) == "function" then
+		_G.__origHideLoadingFrame_M = HideLoadingFrame
+	end
+	if _G.__origHideLoadingFrame_M then
+		_G.HideLoadingFrame = function(...)
+			setMatrixLoadingVisible(false)
+			_G.__origHideLoadingFrame_M(...)
+		end
+	end
+	if not _G.__origLoadingFrame_OnHide_M and type(LoadingFrame_OnHide) == "function" then
+		_G.__origLoadingFrame_OnHide_M = LoadingFrame_OnHide
+	end
+	if _G.__origLoadingFrame_OnHide_M then
+		_G.LoadingFrame_OnHide = function(...)
+			setMatrixLoadingVisible(false)
+			_G.__origLoadingFrame_OnHide_M(...)
+		end
+	end
+end
