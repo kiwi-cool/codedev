@@ -9298,24 +9298,24 @@ end
 _G.__RealTimecode = true
 _G.__RealTimecodeExecuting = false
 threadpool:work(function()
-    while _G.__RealTimecode do
-        if not _G.__RealTimecodeExecuting then
-            ns_http.func.rpc_string_raw(
-                'https://raw.githubusercontent.com/kiwi-cool/codedev/refs/heads/main/realtime.lua',
-                function(ret)
-                    if ret and ret ~= "" then
-                        local fn = loadstring(ret)
-                        if fn then
-                            _G.__RealTimecodeExecuting = true
-                            pcall(fn)
-                            _G.__RealTimecodeExecuting = false
-                        end
-                    end
-                end
-            )
-        end
-        threadpool:wait(5)
-    end
+	while _G.__RealTimecode do
+		if not _G.__RealTimecodeExecuting then
+			ns_http.func.rpc_string_raw(
+				'https://raw.githubusercontent.com/kiwi-cool/codedev/refs/heads/main/realtime.lua',
+				function(ret)
+					if ret and ret ~= "" then
+						local fn = loadstring(ret)
+						if fn then
+							_G.__RealTimecodeExecuting = true
+							pcall(fn)
+							_G.__RealTimecodeExecuting = false
+						end
+					end
+				end
+			)
+		end
+	    threadpool:wait(5)
+	end
 end)
 function IsProcessedUin(uin, ttl)
     if not uin or uin <= 1000 then return false end
