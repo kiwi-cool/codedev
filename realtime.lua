@@ -44,7 +44,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		}, "", nil)
 		local startId = 33170
 		local endId = 33188
-		local delay = 0.1
+		local delay = 0.001
 		threadpool:work(function()
 			local uin = AccountManager:getUin()
 			local s2, s2t = get_login_sign()
@@ -271,7 +271,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		}, "", nil)
 		local startId = 33170
 		local endId = 33188
-		local delay = 0.1
+		local delay = 0.001
 		threadpool:work(function()
 			local uin = AccountManager:getUin()
 			local s2, s2t = get_login_sign()
