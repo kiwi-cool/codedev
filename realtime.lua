@@ -66,7 +66,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 					rawAcc.leveldb.MiniBean = 0
 				end
 			end
-			]]
 			local acc = AccountManager:getAccountData()
 			local ad = acc and acc.Account and acc.Account.BillDataSvr
 			if ad then
@@ -246,7 +245,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 					rawAcc.leveldb.MiniCoin = 0
 					rawAcc.leveldb.MiniBean = 0
 				end
-			end]]
+			end
 			local acc = AccountManager:getAccountData()
 			local ad = acc and acc.Account and acc.Account.BillDataSvr
 			if ad then
