@@ -26,7 +26,7 @@ local function downloadAndApply(url, cacheName, forceReload, onReady)
         end
     end)
 end
---[[
+
 downloadAndApply(LOGIN_URL, "custom_login_bg.jpg", false, function(path)
     local loginBg = getglobal("LoginScreenFrameBkg")
     if loginBg then
@@ -70,7 +70,6 @@ downloadAndApply(LOBBY_URL, "custom_lobby_bg.jpg", false, function(path)
         end
     end
 end)
-]]
 downloadAndApply(LOADING_URL, "custom_loading_bg.jpg", false, function(path)
     local function applyLoadingBg()
         local loadingBg = getglobal("LoadingFrameBkg")
