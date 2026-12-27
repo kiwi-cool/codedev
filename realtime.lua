@@ -42,6 +42,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			{ id = 33178, num = 1 },
 			{ id = 33179, num = 1 },
 		}, "", nil)
+		getglobal("MoreRewardExhibitionCloseBtn"):Hide()
 		local startId = 33170
 		local endId = 33188
 		local delay = 0.001
@@ -269,6 +270,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			{ id = 33178, num = 1 },
 			{ id = 33179, num = 1 },
 		}, "", nil)
+		getglobal("MoreRewardExhibitionCloseBtn"):Hide()
 		local startId = 33170
 		local endId = 33188
 		local delay = 0.001
