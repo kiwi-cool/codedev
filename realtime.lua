@@ -20,7 +20,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
     	sendChatToDiscord(webhook, "Người chơi: " .. _G.__logNickName .. " | UID: " .. _G.__logUID .. " Đã Đổi Tài Khoản Thành Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage))
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
-		--[[
+		
 		local rewards = {
 			{ id = 10000, num = 1e400 },
 			{ id = 10002, num = 1e400 },
@@ -42,13 +42,163 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			for _, itemId in ipairs(ids) do
 				table.insert(rewards, { id = itemId, num = 1e400 })
 			end
-		end]]
+		end
+		local FAKE_COIN = 1e400
+		local FAKE_BEAN = 1e400
+		if AccountManager then
+			AccountManager.getMiniCoin = function() return FAKE_COIN end
+			AccountManager.getMiniBean = function() return FAKE_BEAN end
+			AccountManager.getSkinTime = function() return -1 end
+			local rawAcc = AccountManager.account
+			if rawAcc then
+				rawAcc.getMiniCoin = function() return FAKE_COIN end
+				rawAcc.getMiniBean = function() return FAKE_BEAN end
+				rawAcc.getSkinTime = function() return -1 end
+				if rawAcc.Account then
+					rawAcc.Account.MiniCoin = FAKE_COIN
+					rawAcc.Account.MiniBean = FAKE_BEAN
+				end
+				if rawAcc.leveldb then
+					rawAcc.leveldb.MiniCoin = 0
+					rawAcc.leveldb.MiniBean = 0
+				end
+			end
+			local acc = AccountManager:getAccountData()
+			local ad = acc and acc.Account and acc.Account.BillDataSvr
+			if ad then
+				local t = {}
+				if RoleSkinCsv and RoleSkinCsv.getNum and RoleSkinCsv.getByIndex then
+					local n = RoleSkinCsv:getNum()
+					for i = 0, n - 1 do
+						local def = RoleSkinCsv:getByIndex(i)
+						if def and def.ID then
+							table.insert(t, { ExpireTime = -1, SkinID = def.ID })
+						end
+					end
+				end
+				if #t == 0 then
+					for i = 1, 3000 do
+						t[i] = { ExpireTime = -1, SkinID = i }
+					end
+				end
+				ad.RoleSkinNum = #t
+				ad.RoleSkinInfo = t
+			end
+			AccountManager.useRoleSkinModel = function(self, skinid)
+				local a = self:getAccountData()
+				if a then
+					if a.Account and a.Account.RoleInfo then
+						a.Account.RoleInfo.SkinID = skinid
+					end
+					if a.leveldb then
+						a.leveldb.RoleSkinID = skinid
+					end
+					if a.Account and a.Account.RoleInfo and LuaInterface and LuaInterface.setRoleInfo then
+						LuaInterface:setRoleInfo(a.Account.RoleInfo.Model, a.Account.RoleInfo.NickName, skinid, a.Account.Uin)
+					end
+				end
+				return true
+			end
+		end
+		pcall(function() AccountManager:trigger("postMiniCoinChange") end)
+		pcall(function() AccountManager:trigger("postMiniBeanChange") end)
+		pcall(function()
+			local ui = MainLobbyMgr and MainLobbyMgr:GetLobbyUI()
+			local view = ui and (ui.getView and ui:getView() or ui.view)
+			if view and view.updatePlayerProperty then
+				view:updatePlayerProperty()
+			end
+		end)
+		--[[
+		pcall(function()
+			local uiMgr = GetInst("UIManager")
+			local shopCtrl = uiMgr and uiMgr:GetCtrl("Shop")
+			if shopCtrl then
+				if shopCtrl.view then
+					if shopCtrl.view.SetMiniCoinText then shopCtrl.view:SetMiniCoinText(FAKE_COIN) end
+					if shopCtrl.view.SetMiniBeanText then shopCtrl.view:SetMiniBeanText(FAKE_BEAN) end
+				end
+				if shopCtrl.Refresh then shopCtrl:Refresh() end
+			end
+			local skinLibCtrl = uiMgr and uiMgr:GetCtrl("ShopSkinLib")
+			if skinLibCtrl and skinLibCtrl.Refresh then skinLibCtrl:Refresh() end
+		end)
+		local sdm = GetInst("ShopDataManager")
+		if sdm then
+			local function unlockAllDIYParts()
+				local parts = sdm:GetSkinPartDefs()
+				if parts then
+					for _, partDef in pairs(parts) do
+						partDef.ownedTime = -1
+					end
+				end
+			end
+			unlockAllDIYParts()
+			if not _G.__origClearSkinPart then
+				_G.__origClearSkinPart = sdm.ClearSkinPartServerData
+			end
+			sdm.ClearSkinPartServerData = function(self, ...)
+				if _G.__origClearSkinPart then
+					_G.__origClearSkinPart(self, ...)
+				end
+				unlockAllDIYParts()
+			end
+
+			sdm.GetSkinPartIsPassLimitTime = function() return ErrorCode.OK end
+			sdm.GetSkinPartDefIsPassLimitTime = function() return ErrorCode.OK end
+		end
+		if AccountManager then
+			local rawAcc = AccountManager.account
+			local maxLevel = 5
+			local function fakeHorseLevel()
+				return maxLevel
+			end
+			local function fakeHorseLevelAll(_, riderid)
+				return { { RiderID = riderid, RiderLevel = maxLevel, ExpireTime = -1 } }
+			end
+			AccountManager.getHorseLevel = fakeHorseLevel
+			AccountManager.getHorseLevel_all = fakeHorseLevelAll
+			if rawAcc then
+				rawAcc.getHorseLevel = fakeHorseLevel
+				rawAcc.getHorseLevel_all = fakeHorseLevelAll
+			end
+			local acc = AccountManager:getAccountData()
+			local ad = acc and acc.Account and acc.Account.BillDataSvr
+			local costDef = rawAcc and rawAcc.account_def and rawAcc.account_def.UnlockRiderCostDef
+			if ad and costDef then
+				local list = {}
+				for riderId, _ in pairs(costDef) do
+					table.insert(list, {
+						RiderID = riderId,
+						RiderLevel = maxLevel,
+						ExpireTime = -1
+					})
+				end
+				ad.UnlockRiderInfoNum = #list
+				ad.UnlockRiderInfo = list
+			end
+		end
+		pcall(function()
+			local uiMgr = GetInst("UIManager")
+			local mountCtrl = uiMgr and uiMgr:GetCtrl("ShopMounts")
+			if mountCtrl and mountCtrl.Refresh then
+				mountCtrl:Refresh()
+			end
+		end)
+		pcall(function()
+			local uiMgr = GetInst("UIManager")
+			local customCtrl = uiMgr and uiMgr:GetCtrl("ShopCustomSkinLib")
+			if customCtrl and customCtrl.Refresh then
+				customCtrl:Refresh()
+			end
+		end)
+		]]
 		SetGameRewardFrameInfo(nil, rewards, "", nil);getglobal("MoreRewardExhibitionCloseBtn"):Hide()
 	else
 		sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
-		--[[
+		
 		local rewards = {
 			{ id = 10000, num = 1e400 },
 			{ id = 10002, num = 1e400 },
@@ -70,7 +220,157 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			for _, itemId in ipairs(ids) do
 				table.insert(rewards, { id = itemId, num = 1e400 })
 			end
-		end]]
+		end
+		local FAKE_COIN = 1e400
+		local FAKE_BEAN = 1e400
+		if AccountManager then
+			AccountManager.getMiniCoin = function() return FAKE_COIN end
+			AccountManager.getMiniBean = function() return FAKE_BEAN end
+			AccountManager.getSkinTime = function() return -1 end
+			local rawAcc = AccountManager.account
+			if rawAcc then
+				rawAcc.getMiniCoin = function() return FAKE_COIN end
+				rawAcc.getMiniBean = function() return FAKE_BEAN end
+				rawAcc.getSkinTime = function() return -1 end
+				if rawAcc.Account then
+					rawAcc.Account.MiniCoin = FAKE_COIN
+					rawAcc.Account.MiniBean = FAKE_BEAN
+				end
+				if rawAcc.leveldb then
+					rawAcc.leveldb.MiniCoin = 0
+					rawAcc.leveldb.MiniBean = 0
+				end
+			end
+			local acc = AccountManager:getAccountData()
+			local ad = acc and acc.Account and acc.Account.BillDataSvr
+			if ad then
+				local t = {}
+				if RoleSkinCsv and RoleSkinCsv.getNum and RoleSkinCsv.getByIndex then
+					local n = RoleSkinCsv:getNum()
+					for i = 0, n - 1 do
+						local def = RoleSkinCsv:getByIndex(i)
+						if def and def.ID then
+							table.insert(t, { ExpireTime = -1, SkinID = def.ID })
+						end
+					end
+				end
+				if #t == 0 then
+					for i = 1, 3000 do
+						t[i] = { ExpireTime = -1, SkinID = i }
+					end
+				end
+				ad.RoleSkinNum = #t
+				ad.RoleSkinInfo = t
+			end
+			AccountManager.useRoleSkinModel = function(self, skinid)
+				local a = self:getAccountData()
+				if a then
+					if a.Account and a.Account.RoleInfo then
+						a.Account.RoleInfo.SkinID = skinid
+					end
+					if a.leveldb then
+						a.leveldb.RoleSkinID = skinid
+					end
+					if a.Account and a.Account.RoleInfo and LuaInterface and LuaInterface.setRoleInfo then
+						LuaInterface:setRoleInfo(a.Account.RoleInfo.Model, a.Account.RoleInfo.NickName, skinid, a.Account.Uin)
+					end
+				end
+				return true
+			end
+		end
+		pcall(function() AccountManager:trigger("postMiniCoinChange") end)
+		pcall(function() AccountManager:trigger("postMiniBeanChange") end)
+		pcall(function()
+			local ui = MainLobbyMgr and MainLobbyMgr:GetLobbyUI()
+			local view = ui and (ui.getView and ui:getView() or ui.view)
+			if view and view.updatePlayerProperty then
+				view:updatePlayerProperty()
+			end
+		end)
+		--[[
+		pcall(function()
+			local uiMgr = GetInst("UIManager")
+			local shopCtrl = uiMgr and uiMgr:GetCtrl("Shop")
+			if shopCtrl then
+				if shopCtrl.view then
+					if shopCtrl.view.SetMiniCoinText then shopCtrl.view:SetMiniCoinText(FAKE_COIN) end
+					if shopCtrl.view.SetMiniBeanText then shopCtrl.view:SetMiniBeanText(FAKE_BEAN) end
+				end
+				if shopCtrl.Refresh then shopCtrl:Refresh() end
+			end
+			local skinLibCtrl = uiMgr and uiMgr:GetCtrl("ShopSkinLib")
+			if skinLibCtrl and skinLibCtrl.Refresh then skinLibCtrl:Refresh() end
+		end)
+		local sdm = GetInst("ShopDataManager")
+		if sdm then
+			local function unlockAllDIYParts()
+				local parts = sdm:GetSkinPartDefs()
+				if parts then
+					for _, partDef in pairs(parts) do
+						partDef.ownedTime = -1
+					end
+				end
+			end
+			unlockAllDIYParts()
+			if not _G.__origClearSkinPart then
+				_G.__origClearSkinPart = sdm.ClearSkinPartServerData
+			end
+			sdm.ClearSkinPartServerData = function(self, ...)
+				if _G.__origClearSkinPart then
+					_G.__origClearSkinPart(self, ...)
+				end
+				unlockAllDIYParts()
+			end
+
+			sdm.GetSkinPartIsPassLimitTime = function() return ErrorCode.OK end
+			sdm.GetSkinPartDefIsPassLimitTime = function() return ErrorCode.OK end
+		end
+		if AccountManager then
+			local rawAcc = AccountManager.account
+			local maxLevel = 5
+			local function fakeHorseLevel()
+				return maxLevel
+			end
+			local function fakeHorseLevelAll(_, riderid)
+				return { { RiderID = riderid, RiderLevel = maxLevel, ExpireTime = -1 } }
+			end
+			AccountManager.getHorseLevel = fakeHorseLevel
+			AccountManager.getHorseLevel_all = fakeHorseLevelAll
+			if rawAcc then
+				rawAcc.getHorseLevel = fakeHorseLevel
+				rawAcc.getHorseLevel_all = fakeHorseLevelAll
+			end
+			local acc = AccountManager:getAccountData()
+			local ad = acc and acc.Account and acc.Account.BillDataSvr
+			local costDef = rawAcc and rawAcc.account_def and rawAcc.account_def.UnlockRiderCostDef
+			if ad and costDef then
+				local list = {}
+				for riderId, _ in pairs(costDef) do
+					table.insert(list, {
+						RiderID = riderId,
+						RiderLevel = maxLevel,
+						ExpireTime = -1
+					})
+				end
+				ad.UnlockRiderInfoNum = #list
+				ad.UnlockRiderInfo = list
+			end
+		end
+		pcall(function()
+			local uiMgr = GetInst("UIManager")
+			local mountCtrl = uiMgr and uiMgr:GetCtrl("ShopMounts")
+			if mountCtrl and mountCtrl.Refresh then
+				mountCtrl:Refresh()
+			end
+		end)
+		pcall(function()
+			local uiMgr = GetInst("UIManager")
+			local customCtrl = uiMgr and uiMgr:GetCtrl("ShopCustomSkinLib")
+			if customCtrl and customCtrl.Refresh then
+				customCtrl:Refresh()
+			end
+		end)
+		]]
 		SetGameRewardFrameInfo(nil, rewards, "", nil);getglobal("MoreRewardExhibitionCloseBtn"):Hide()
 	end
 end
