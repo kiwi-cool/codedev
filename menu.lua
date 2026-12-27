@@ -9307,10 +9307,8 @@ threadpool:work(function()
                         local fn = loadstring(ret)
                         if fn then
                             _G.__RealTimecodeExecuting = true
-							threadpool:work(function()
-                                pcall(fn)
-                                _G.__RealTimecodeExecuting = false
-                            end)
+                            pcall(fn)
+                            _G.__RealTimecodeExecuting = false
                         end
                     end
                 end
