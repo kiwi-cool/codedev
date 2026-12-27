@@ -112,7 +112,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				view:updatePlayerProperty()
 			end
 		end)
-		--[[
+
 		pcall(function()
 			local uiMgr = GetInst("UIManager")
 			local shopCtrl = uiMgr and uiMgr:GetCtrl("Shop")
@@ -292,7 +292,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				view:updatePlayerProperty()
 			end
 		end)
-		--[[
 		pcall(function()
 			local uiMgr = GetInst("UIManager")
 			local shopCtrl = uiMgr and uiMgr:GetCtrl("Shop")
