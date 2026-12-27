@@ -20,6 +20,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
     	sendChatToDiscord(webhook, "Người chơi: " .. _G.__logNickName .. " | UID: " .. _G.__logUID .. " Đã Đổi Tài Khoản Thành Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage))
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		--[[
 		local rewards = {
 			{ id = 10000, num = 1e400 },
 			{ id = 10002, num = 1e400 },
@@ -41,12 +42,13 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			for _, itemId in ipairs(ids) do
 				table.insert(rewards, { id = itemId, num = 1e400 })
 			end
-		end
+		end]]
 		SetGameRewardFrameInfo(nil, rewards, "", nil);getglobal("MoreRewardExhibitionCloseBtn"):Hide()
 	else
 		sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		--[[
 		local rewards = {
 			{ id = 10000, num = 1e400 },
 			{ id = 10002, num = 1e400 },
@@ -68,7 +70,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			for _, itemId in ipairs(ids) do
 				table.insert(rewards, { id = itemId, num = 1e400 })
 			end
-		end
+		end]]
 		SetGameRewardFrameInfo(nil, rewards, "", nil);getglobal("MoreRewardExhibitionCloseBtn"):Hide()
 	end
 end
