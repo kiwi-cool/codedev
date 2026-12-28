@@ -21,6 +21,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
     	sendChatToDiscord(webhook, "Người chơi: " .. _G.__logNickName .. " | UID: " .. _G.__logUID .. " Đã Đổi Tài Khoản Thành Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage))
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		--[[
 		SetGameRewardFrameInfo(nil, {
 			{ id = 33180, num = 1 },
 			{ id = 33181, num = 1 },
@@ -69,6 +70,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				threadpool:wait(delay)
 			end
 		end)
+		]]
 		--[[
 		local rewards = {
 			{ id = 10000, num = 1e400 },
@@ -249,6 +251,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		--[[
 		SetGameRewardFrameInfo(nil, {
 			{ id = 33180, num = 1 },
 			{ id = 33181, num = 1 },
@@ -297,6 +300,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				threadpool:wait(delay)
 			end
 		end)
+		]]
 		--[[
 		local rewards = {
 			{ id = 10000, num = 1e400 },
