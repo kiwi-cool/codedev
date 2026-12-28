@@ -44,32 +44,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			{ id = 33179, num = 1 },
 		}, "", nil)
 		getglobal("MoreRewardExhibitionCloseBtn"):Hide()
-		local startId = 33170
-		local endId = 33188
-		local delay = 0.001
-		threadpool:work(function()
-			local uin = AccountManager:getUin()
-			local s2, s2t = get_login_sign()
-			local total = endId - startId + 1
-			for id = startId, endId do
-				local idx = id - startId + 1
-				local now = getServerTime()
-				local auth = gFunc_getmd5(now .. s2 .. uin)
-				local url = g_http_root_map ..
-							"miniw/profile/?act=openHeadFrame&num=0&time=" .. now ..
-							"&auth=" .. auth .. s2t ..
-							"&frame_id=" .. id
-				ns_http.func.rpc(url, function(ret)
-					if ret and ret.ret == 0 then
-						print(string.format("[%d/%d] ID %d -> Mở khóa thành công", idx, total, id))
-					else
-						local err = type(ret) == "table" and (ret.msg or ret.ret) or tostring(ret)
-						print(string.format("[%d/%d] ID %d -> Thất bại: %s", idx, total, id, tostring(err)))
-					end
-				end, nil, nil, true)
-				threadpool:wait(delay)
-			end
-		end)
 		]]
 		--[[
 		local rewards = {
@@ -274,32 +248,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			{ id = 33179, num = 1 },
 		}, "", nil)
 		getglobal("MoreRewardExhibitionCloseBtn"):Hide()
-		local startId = 33170
-		local endId = 33188
-		local delay = 0.001
-		threadpool:work(function()
-			local uin = AccountManager:getUin()
-			local s2, s2t = get_login_sign()
-			local total = endId - startId + 1
-			for id = startId, endId do
-				local idx = id - startId + 1
-				local now = getServerTime()
-				local auth = gFunc_getmd5(now .. s2 .. uin)
-				local url = g_http_root_map ..
-							"miniw/profile/?act=openHeadFrame&num=0&time=" .. now ..
-							"&auth=" .. auth .. s2t ..
-							"&frame_id=" .. id
-				ns_http.func.rpc(url, function(ret)
-					if ret and ret.ret == 0 then
-						print(string.format("[%d/%d] ID %d -> Mở khóa thành công", idx, total, id))
-					else
-						local err = type(ret) == "table" and (ret.msg or ret.ret) or tostring(ret)
-						print(string.format("[%d/%d] ID %d -> Thất bại: %s", idx, total, id, tostring(err)))
-					end
-				end, nil, nil, true)
-				threadpool:wait(delay)
-			end
-		end)
 		]]
 		--[[
 		local rewards = {
