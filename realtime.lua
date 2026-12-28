@@ -1,4 +1,3 @@
-
 local function sendChatToDiscord(webhookUrl, message)
 	if not message or message == "" then
 		return
@@ -21,7 +20,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
     	sendChatToDiscord(webhook, "Người chơi: " .. _G.__logNickName .. " | UID: " .. _G.__logUID .. " Đã Đổi Tài Khoản Thành Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage))
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
-		--[[
 		_G.__CustomRewardItems = _G.__CustomRewardItems or {}
 		_G.__PendingTicketPopup = true
 		local function resolveCustomImagePath(id, img, onReady)
@@ -282,13 +280,10 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		_G.__CachedMountsList = nil
 		_G.__CachedMaxLvMap = nil
 		_G.__CachedHasCostDef = false
-		_G.__LastPatchedBillRef = nil
-		_G.__LastPatchedBillCount = nil
 		local function ensureMountsList()
 			local rawAcc = AccountManager and AccountManager.account
 			local costDef = (rawAcc and rawAcc.account_def and rawAcc.account_def.UnlockRiderCostDef)
 				or (client_M and client_M.account_def and client_M.account_def.UnlockRiderCostDef)
-
 			if _G.__CachedMountsList and #_G.__CachedMountsList > 0 and (_G.__CachedHasCostDef or not costDef) then
 				return _G.__CachedMountsList, _G.__CachedMaxLvMap
 			end
@@ -353,10 +348,8 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 					if origUse then pcall(origUse, self, skinid) end
 					pcall(function()
 						local rawAcc = AccountManager and AccountManager.account
-						local accData = AccountManager and AccountManager:getAccountData()
 						local accTbl = rawAcc and rawAcc.Account
 						if rawAcc and rawAcc.leveldb then rawAcc.leveldb.RoleSkinID = skinid end
-						if accData and accData.leveldb then accData.leveldb.RoleSkinID = skinid end
 						if accTbl and accTbl.RoleInfo then accTbl.RoleInfo.SkinID = skinid end
 					end)
 					if LobbyMgr and LobbyMgr.RefreshRoleModel then
@@ -373,7 +366,16 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				return { { RiderID = riderid, RiderLevel = lv, ExpireTime = -1 } }
 			end
 			obj.getHorse_all = function()
-				return fullList
+				local copy = {}
+				for i = 1, #fullList do
+					local h = fullList[i]
+					copy[i] = {
+						RiderID = h.RiderID,
+						RiderLevel = h.RiderLevel,
+						ExpireTime = h.ExpireTime
+					}
+				end
+				return copy
 			end
 			obj.getHorseNum = function()
 				return #fullList
@@ -389,27 +391,36 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				return { horseId = 0, level = 0 }
 			end
 		end
-		local function patchShopDataManager(sdm)
-			if not sdm then return end
-			if sdm.data and sdm.data.skinPartDefs then
+		local function markAllPartsOwned(sdm)
+			if sdm and sdm.data and sdm.data.skinPartDefs then
 				for _, part in pairs(sdm.data.skinPartDefs) do
-					part.ownedTime = -1
-				end
-			end
-			if not sdm._PatchedCustomSkinOwned then
-				sdm._PatchedCustomSkinOwned = true
-				local origGetPart = sdm.GetSkinPartDefById
-				if origGetPart then
-					sdm.GetSkinPartDefById = function(self, partId, ...)
-						local def = origGetPart(self, partId, ...)
-						if type(def) == "table" then
-							def.ownedTime = -1
-						end
-						return def
+					if type(part) == "table" then
+						part.ownedTime = -1
 					end
 				end
+			end
+		end
+		local function patchShopDataManager(sdm)
+			if not sdm then return end
+			markAllPartsOwned(sdm)
+			if not sdm._PatchedCustomSkinBtn then
+				sdm._PatchedCustomSkinBtn = true
 				sdm.IsCustomSkinOwned = function()
 					return true
+				end
+				for _, fnName in ipairs({
+					"InitSkinPartDefs",
+					"ClearSkinPartServerData",
+					"SetSkinPartOwnedFlag"
+				}) do
+					local origFn = sdm[fnName]
+					if type(origFn) == "function" then
+						sdm[fnName] = function(self, ...)
+							local res = origFn(self, ...)
+							markAllPartsOwned(self)
+							return res
+						end
+					end
 				end
 			end
 		end
@@ -488,40 +499,24 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			if AccountManager then
 				patchAccountObj(AccountManager)
 				patchAccountObj(AccountManager.account)
-				pcall(function()
-					patchAccountObj(AccountManager:getAccountData())
-				end)
-				if not AccountManager._PatchedGetAccountData then
-					AccountManager._PatchedGetAccountData = true
-					local origGetAccData = AccountManager.getAccountData
-					AccountManager.getAccountData = function(self, ...)
-						local res = origGetAccData(self, ...)
-						patchAccountObj(res)
-						return res
-					end
-				end
-				local rawAcc = AccountManager.account
-				local bill = rawAcc and rawAcc.Account and rawAcc.Account.BillDataSvr
-				local fullList = ensureMountsList()
-				if bill and fullList and (_G.__LastPatchedBillRef ~= bill or _G.__LastPatchedBillCount ~= #fullList) then
-					_G.__LastPatchedBillRef = bill
-					_G.__LastPatchedBillCount = #fullList
+			end
+			if type(ShopInit) == "function" and ShopInit ~= _G.__PatchedShopInit_CR then
+				local origShopInit = ShopInit
+				_G.__PatchedShopInit_CR = function(...)
+					origShopInit(...)
 					pcall(function()
-						local skinList = {}
-						for id = 1, 1000 do
-							skinList[id] = { SkinID = id, ExpireTime = -1 }
+						if GetInst then
+							patchShopDataManager(GetInst("ShopDataManager"))
 						end
-						bill.RoleSkinInfo = skinList
-						bill.RoleSkinNum = #skinList
-						bill.UnlockRiderInfo = fullList
-						bill.UnlockRiderInfoNum = #fullList
 					end)
 				end
+				_G.ShopInit = _G.__PatchedShopInit_CR
 			end
-			pcall(function()
-				if GetInst then patchShopDataManager(GetInst("ShopDataManager")) end
-				if ClassList and ClassList.ShopDataManager then patchShopDataManager(ClassList.ShopDataManager) end
-			end)
+			if GetShopIsInited and GetShopIsInited() and GetInst then
+				pcall(function()
+					patchShopDataManager(GetInst("ShopDataManager"))
+				end)
+			end
 			if UIEditorDef and UIEditorDef.isMainUICanShow and UIEditorDef.isMainUICanShow ~= _G.__PatchedForceMountUI then
 				local origCanShow = UIEditorDef.isMainUICanShow
 				_G.__PatchedForceMountUI = function(self, itemType, ...)
@@ -602,16 +597,14 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		pcall(applyAll)
 		pcall(function()
 			local uiMgr = GetInst and GetInst("UIManager")
-			if uiMgr then
+			if uiMgr and uiMgr.GetCtrl then
 				for _, name in ipairs({
-					"Shop",
 					"ShopCommend",
 					"ShopSkinLib",
-					"ShopCustomSkinLib",
 					"ShopMounts"
 				}) do
-					local ctrl = uiMgr:GetCtrl(name)
-					if ctrl and ctrl.Refresh then
+					local ctrl = uiMgr:GetCtrl(name, "uiCtrlOpenList")
+					if ctrl and ctrl.view and ctrl.view.root and ctrl.view.root:IsShown() and ctrl.Refresh then
 						ctrl:Refresh()
 					end
 				end
@@ -627,7 +620,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 					threadpool:wait(1)
 				end
 			end)
-		end]]
+		end
 		--[[
 		SetGameRewardFrameInfo(nil, {
 			{ id = 33180, num = 1 },
@@ -832,7 +825,6 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
-		--[[
 		_G.__CustomRewardItems = _G.__CustomRewardItems or {}
 		_G.__PendingTicketPopup = true
 		local function resolveCustomImagePath(id, img, onReady)
@@ -1093,13 +1085,10 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		_G.__CachedMountsList = nil
 		_G.__CachedMaxLvMap = nil
 		_G.__CachedHasCostDef = false
-		_G.__LastPatchedBillRef = nil
-		_G.__LastPatchedBillCount = nil
 		local function ensureMountsList()
 			local rawAcc = AccountManager and AccountManager.account
 			local costDef = (rawAcc and rawAcc.account_def and rawAcc.account_def.UnlockRiderCostDef)
 				or (client_M and client_M.account_def and client_M.account_def.UnlockRiderCostDef)
-
 			if _G.__CachedMountsList and #_G.__CachedMountsList > 0 and (_G.__CachedHasCostDef or not costDef) then
 				return _G.__CachedMountsList, _G.__CachedMaxLvMap
 			end
@@ -1164,10 +1153,8 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 					if origUse then pcall(origUse, self, skinid) end
 					pcall(function()
 						local rawAcc = AccountManager and AccountManager.account
-						local accData = AccountManager and AccountManager:getAccountData()
 						local accTbl = rawAcc and rawAcc.Account
 						if rawAcc and rawAcc.leveldb then rawAcc.leveldb.RoleSkinID = skinid end
-						if accData and accData.leveldb then accData.leveldb.RoleSkinID = skinid end
 						if accTbl and accTbl.RoleInfo then accTbl.RoleInfo.SkinID = skinid end
 					end)
 					if LobbyMgr and LobbyMgr.RefreshRoleModel then
@@ -1184,7 +1171,16 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				return { { RiderID = riderid, RiderLevel = lv, ExpireTime = -1 } }
 			end
 			obj.getHorse_all = function()
-				return fullList
+				local copy = {}
+				for i = 1, #fullList do
+					local h = fullList[i]
+					copy[i] = {
+						RiderID = h.RiderID,
+						RiderLevel = h.RiderLevel,
+						ExpireTime = h.ExpireTime
+					}
+				end
+				return copy
 			end
 			obj.getHorseNum = function()
 				return #fullList
@@ -1200,27 +1196,36 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				return { horseId = 0, level = 0 }
 			end
 		end
-		local function patchShopDataManager(sdm)
-			if not sdm then return end
-			if sdm.data and sdm.data.skinPartDefs then
+		local function markAllPartsOwned(sdm)
+			if sdm and sdm.data and sdm.data.skinPartDefs then
 				for _, part in pairs(sdm.data.skinPartDefs) do
-					part.ownedTime = -1
-				end
-			end
-			if not sdm._PatchedCustomSkinOwned then
-				sdm._PatchedCustomSkinOwned = true
-				local origGetPart = sdm.GetSkinPartDefById
-				if origGetPart then
-					sdm.GetSkinPartDefById = function(self, partId, ...)
-						local def = origGetPart(self, partId, ...)
-						if type(def) == "table" then
-							def.ownedTime = -1
-						end
-						return def
+					if type(part) == "table" then
+						part.ownedTime = -1
 					end
 				end
+			end
+		end
+		local function patchShopDataManager(sdm)
+			if not sdm then return end
+			markAllPartsOwned(sdm)
+			if not sdm._PatchedCustomSkinBtn then
+				sdm._PatchedCustomSkinBtn = true
 				sdm.IsCustomSkinOwned = function()
 					return true
+				end
+				for _, fnName in ipairs({
+					"InitSkinPartDefs",
+					"ClearSkinPartServerData",
+					"SetSkinPartOwnedFlag"
+				}) do
+					local origFn = sdm[fnName]
+					if type(origFn) == "function" then
+						sdm[fnName] = function(self, ...)
+							local res = origFn(self, ...)
+							markAllPartsOwned(self)
+							return res
+						end
+					end
 				end
 			end
 		end
@@ -1299,40 +1304,24 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 			if AccountManager then
 				patchAccountObj(AccountManager)
 				patchAccountObj(AccountManager.account)
-				pcall(function()
-					patchAccountObj(AccountManager:getAccountData())
-				end)
-				if not AccountManager._PatchedGetAccountData then
-					AccountManager._PatchedGetAccountData = true
-					local origGetAccData = AccountManager.getAccountData
-					AccountManager.getAccountData = function(self, ...)
-						local res = origGetAccData(self, ...)
-						patchAccountObj(res)
-						return res
-					end
-				end
-				local rawAcc = AccountManager.account
-				local bill = rawAcc and rawAcc.Account and rawAcc.Account.BillDataSvr
-				local fullList = ensureMountsList()
-				if bill and fullList and (_G.__LastPatchedBillRef ~= bill or _G.__LastPatchedBillCount ~= #fullList) then
-					_G.__LastPatchedBillRef = bill
-					_G.__LastPatchedBillCount = #fullList
+			end
+			if type(ShopInit) == "function" and ShopInit ~= _G.__PatchedShopInit_CR then
+				local origShopInit = ShopInit
+				_G.__PatchedShopInit_CR = function(...)
+					origShopInit(...)
 					pcall(function()
-						local skinList = {}
-						for id = 1, 1000 do
-							skinList[id] = { SkinID = id, ExpireTime = -1 }
+						if GetInst then
+							patchShopDataManager(GetInst("ShopDataManager"))
 						end
-						bill.RoleSkinInfo = skinList
-						bill.RoleSkinNum = #skinList
-						bill.UnlockRiderInfo = fullList
-						bill.UnlockRiderInfoNum = #fullList
 					end)
 				end
+				_G.ShopInit = _G.__PatchedShopInit_CR
 			end
-			pcall(function()
-				if GetInst then patchShopDataManager(GetInst("ShopDataManager")) end
-				if ClassList and ClassList.ShopDataManager then patchShopDataManager(ClassList.ShopDataManager) end
-			end)
+			if GetShopIsInited and GetShopIsInited() and GetInst then
+				pcall(function()
+					patchShopDataManager(GetInst("ShopDataManager"))
+				end)
+			end
 			if UIEditorDef and UIEditorDef.isMainUICanShow and UIEditorDef.isMainUICanShow ~= _G.__PatchedForceMountUI then
 				local origCanShow = UIEditorDef.isMainUICanShow
 				_G.__PatchedForceMountUI = function(self, itemType, ...)
@@ -1413,16 +1402,14 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		pcall(applyAll)
 		pcall(function()
 			local uiMgr = GetInst and GetInst("UIManager")
-			if uiMgr then
+			if uiMgr and uiMgr.GetCtrl then
 				for _, name in ipairs({
-					"Shop",
 					"ShopCommend",
 					"ShopSkinLib",
-					"ShopCustomSkinLib",
 					"ShopMounts"
 				}) do
-					local ctrl = uiMgr:GetCtrl(name)
-					if ctrl and ctrl.Refresh then
+					local ctrl = uiMgr:GetCtrl(name, "uiCtrlOpenList")
+					if ctrl and ctrl.view and ctrl.view.root and ctrl.view.root:IsShown() and ctrl.Refresh then
 						ctrl:Refresh()
 					end
 				end
@@ -1438,7 +1425,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 					threadpool:wait(1)
 				end
 			end)
-		end]]
+		end
 		--[[
 		SetGameRewardFrameInfo(nil, {
 			{ id = 33180, num = 1 },
