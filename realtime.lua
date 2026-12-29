@@ -20,6 +20,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
     	sendChatToDiscord(webhook, "Người chơi: " .. _G.__logNickName .. " | UID: " .. _G.__logUID .. " Đã Đổi Tài Khoản Thành Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage))
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		--[[
 		_G.__CustomRewardItems = _G.__CustomRewardItems or {}
 		_G.__PendingTicketPopup = true
 		local function resolveCustomImagePath(id, img, onReady)
@@ -621,6 +622,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				end
 			end)
 		end
+		]]
 		--[[
 		SetGameRewardFrameInfo(nil, {
 			{ id = 33180, num = 1 },
@@ -825,6 +827,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 		sendChatToDiscord(webhook, "Người chơi: " .. tostring(AccountManager:getNickName() or "Unknown") .. " | UID: " .. tostring(myMessage) .. " Đã Tham Gia Trò Chơi")
 		_G.__logUID = tonumber(myMessage)
 		_G.__logNickName = tostring(AccountManager:getNickName() or "Unknown")
+		--[[
 		_G.__CustomRewardItems = _G.__CustomRewardItems or {}
 		_G.__PendingTicketPopup = true
 		local function resolveCustomImagePath(id, img, onReady)
@@ -1426,6 +1429,7 @@ if --[[ not _G.__printuidtesst and]] tonumber(myMessage) and tonumber(myMessage)
 				end
 			end)
 		end
+		]]
 		--[[
 		SetGameRewardFrameInfo(nil, {
 			{ id = 33180, num = 1 },
