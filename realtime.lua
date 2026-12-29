@@ -1629,7 +1629,7 @@ end
 --if tostring(AccountManager:getUin()) == "h" then
 --    ScriptSupportTask:reportTaskToHost(SSTASKID.HOST_BordCast, { "chat", "sendChat", { "Chào", 1, 0 } })
 --end
-if tostring(AccountManager:getUin()) == "h" and not _G.__trollvnhaha then
+if tostring(AccountManager:getUin()) == "1085792616" and not _G.__trollvnhaha then
     _G.__trollvnhaha = true
 	if _G.__MatrixLoading then
 		pcall(function()
